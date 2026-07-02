@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WOS 数据下载向导</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --text-secondary: #64748b;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      margin: 0 0 8px 0;
+      font-size: 24px;
+    }
+
+    .subtitle {
+      color: var(--text-secondary);
+      font-size: 14px;
+      margin-bottom: 24px;
+    }
+
+    /* Stepper */
+    .stepper {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 32px;
+      position: relative;
+    }
+
+    .stepper::before {
+      content: "";
+      position: absolute;
+      top: 16px;
+      left: 10%;
+      right: 10%;
+      height: 4px;
+      background: var(--border);
+      z-index: 0;
+    }
+
+    .step {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      width: 80px;
+    }
+
+    .step-number {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--border);
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 8px;
+      font-weight: 600;
+      font-size: 14px;
+      border: 3px solid var(--card);
+    }
+
+    .step.active .step-number,
+    .step.done .step-number {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .step.done .step-number {
+      background: var(--success);
+    }
+
+    .step-title {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .step.active .step-title,
+    .step.done .step-title {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    /* Instructions */
+    .instructions {
+      background: #f0f9ff;
+      border-left: 4px solid var(--primary);
+      padding: 16px 20px;
+      border-radius: 0 8px 8px 0;
+      margin-bottom: 24px;
+    }
+
+    .instructions h3 {
+      margin: 0 0 10px 0;
+      font-size: 16px;
+    }
+
+    .instructions ol {
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    .instructions li {
+      margin-bottom: 6px;
+    }
+
+    .url-box {
+      background: #f1f5f9;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 13px;
+      word-break: break-all;
+      margin: 8px 0;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 24px;
+      border-radius: 8px;
+      border: none;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-right: 12px;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-dark);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: #15803d;
+    }
+
+    .btn-secondary {
+      background: var(--border);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #cbd5e1;
+    }
+
+    .btn-warning {
+      background: var(--warning);
+      color: #fff;
+    }
+
+    .btn-warning:hover:not(:disabled) {
+      background: #b45309;
+    }
+
+    /* Form */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .form-group.full-width {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text-secondary);
+    }
+
+    input[type="text"], input[type="number"], select {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
+      background: #fff;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    /* Status */
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: #f8fafc;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .status-dot.active { background: var(--primary); }
+    .status-dot.exporting { background: var(--warning); animation: pulse 1.5s infinite; }
+    .status-dot.completed { background: var(--success); }
+    .status-dot.error { background: var(--error); }
+
+    @keyframes pulse {
+      0% { opacity: 1; }
+      50% { opacity: 0.5; }
+      100% { opacity: 1; }
+    }
+
+    .status-text {
+      font-weight: 600;
+    }
+
+    /* Progress */
+    .progress-container {
+      margin-bottom: 20px;
+    }
+
+    .progress-bar {
+      height: 8px;
+      background: var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      transition: width 0.3s ease;
+    }
+
+    .progress-text {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 6px;
+    }
+
+    /* Logs */
+    .logs {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 16px;
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 13px;
+      height: 240px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      line-height: 1.5;
+    }
+
+    .logs:empty::before {
+      content: "日志将显示在这里...";
+      color: #64748b;
+    }
+
+    .hidden { display: none; }
+
+    /* Collapsible card */
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+      margin: 0;
+    }
+
+    .card-header h3 {
+      margin: 0;
+    }
+
+    .toggle-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-secondary);
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      flex-shrink: 0;
+    }
+
+    .toggle-btn:hover {
+      background: var(--border);
+      color: var(--text);
+    }
+
+    .card-body {
+      overflow: hidden;
+      transition: max-height 0.35s ease, opacity 0.25s ease, margin-top 0.35s ease;
+      max-height: 600px;
+      opacity: 1;
+      margin-top: 20px;
+    }
+
+    .card-body.collapsed {
+      max-height: 0;
+      opacity: 0;
+      margin-top: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>WOS 数据下载向导</h1>
+      <p class="subtitle">通过 Selenium 自动化批量导出 Web of Science 检索结果</p>
+
+      <div class="stepper">
+        <div class="step active" id="step-1">
+          <div class="step-number">1</div>
+          <div class="step-title">打开 Chrome</div>
+        </div>
+        <div class="step" id="step-2">
+          <div class="step-number">2</div>
+          <div class="step-title">新建标签页验证</div>
+        </div>
+        <div class="step" id="step-3">
+          <div class="step-number">3</div>
+          <div class="step-title">返回并刷新</div>
+        </div>
+        <div class="step" id="step-4">
+          <div class="step-number">4</div>
+          <div class="step-title">开始导出</div>
+        </div>
+      </div>
+
+      <div class="status-bar">
+        <div class="status-dot" id="status-dot"></div>
+        <div class="status-text" id="status-text">等待开始</div>
+      </div>
+
+      <div class="instructions" id="instructions">
+        <h3>第 1 步：打开 Chrome</h3>
+        <p>点击下方按钮，脚本会自动启动 Chrome 并导航到 WOS 高级检索页。</p>
+      </div>
+
+      <div>
+        <button class="btn btn-primary" id="btn-open" onclick="openBrowser()">打开 Chrome</button>
+        <button class="btn btn-primary hidden" id="btn-confirm" onclick="confirmReady()">确认</button>
+        <button class="btn btn-success hidden" id="btn-export" onclick="startExport()">开始导出</button>
+        <button class="btn btn-warning hidden" id="btn-retry" onclick="startExport()">重新导出</button>
+        <button class="btn btn-success hidden" id="btn-folder" onclick="openSaveFolder()">打开所在文件夹</button>
+        <button class="btn btn-secondary" id="btn-stop" onclick="stopExport()" disabled>停止</button>
+        <button class="btn btn-secondary" id="btn-close-chrome" onclick="closeChrome()">关闭 Chrome</button>
+      </div>
+    </div>
+
+    <div class="card" id="settings-card">
+      <div class="card-header" onclick="toggleSettings()">
+        <h3>导出设置</h3>
+        <button class="toggle-btn" id="toggle-btn" title="折叠/展开">−</button>
+      </div>
+      <div class="card-body" id="settings-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="downloads">浏览器默认下载目录</label>
+            <input type="text" id="downloads" value="C:\Users\guyue\Downloads">
+            <div class="hint">需与保存目录在同一磁盘</div>
+          </div>
+          <div class="form-group">
+            <label for="save">导出保存目录</label>
+            <input type="text" id="save" value="C:\Users\guyue\Desktop\WOS_DATA_get">
+            <div class="hint">保存目录为安全起见建议使用项目内目录</div>
+          </div>
+          <div class="form-group">
+            <label for="format">导出格式</label>
+            <select id="format">
+              <option value="full_record">全记录（每次最多 1000 条）</option>
+              <option value="full_with_cited">全记录与引用参考文献（每次最多 500 条）</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="start">起始记录编号</label>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <input type="number" id="start" value="1" min="1" style="flex:1;">
+              <button class="btn btn-secondary" id="btn-scan" onclick="scanProgress()" style="padding:10px 16px;margin:0;white-space:nowrap;">扫描进度</button>
+            </div>
+            <div class="hint" id="scan-hint">点击「扫描进度」自动检测已下载到第几条</div>
+          </div>
+          <div class="form-group full-width">
+            <label for="chromedriver">ChromeDriver 路径（可选）</label>
+            <input type="text" id="chromedriver" value="d:\hsj\Github\skill-master\.claude\skills\wos-data-downloader-skill\scripts\chromedriver.exe">
+            <div class="hint">留空则使用系统 PATH 中的 chromedriver</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>导出进度</h3>
+      <div class="progress-container">
+        <div class="progress-bar">
+          <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+        </div>
+        <div class="progress-text" id="progress-text">0 / 0 条</div>
+      </div>
+
+      <h3>运行日志</h3>
+      <div class="logs" id="logs"></div>
+    </div>
+  </div>
+
+  <script>
+    const WOS_URL = "https://webofscience.clarivate.cn/wos/alldb/advanced-search";
+    let pollInterval = null;
+    let userConfirmed = false; // 标记用户是否已确认完成人机验证
+
+    function showStep(n) {
+      document.querySelectorAll('.step').forEach((el, idx) => {
+        el.classList.remove('active', 'done');
+        if (idx + 1 < n) el.classList.add('done');
+        if (idx + 1 === n) el.classList.add('active');
+      });
+    }
+
+    function updateInstructions(step) {
+      const el = document.getElementById('instructions');
+      if (step === 'idle') {
+        el.innerHTML = `<h3>第 1 步：打开 Chrome</h3><p>点击下方按钮，脚本会自动启动 Chrome 并导航到 WOS 高级检索页。</p>`;
+        showStep(1);
+      } else if (step === 'browser_opening') {
+        el.innerHTML = `<h3>正在打开 Chrome...</h3><p>请稍候，浏览器窗口即将出现。</p>`;
+        showStep(1);
+      } else if (step === 'browser_opened') {
+        el.innerHTML = `
+          <h3>第 2 步：完成人机验证绕过</h3>
+          <ol>
+            <li>在新打开的 Chrome 窗口中，<strong>手动新建一个标签页</strong></li>
+            <li>在新标签页中访问要下载数据的目标链接</li>
+            <li>如果弹出人机验证，请<strong>手动完成</strong>，直到成功进入 WOS 数据库</li>
+          </ol>
+          <p>完成后进入第 3 步。</p>
+        `;
+        showStep(2);
+      } else if (step === 'ready_for_export') {
+        el.innerHTML = `
+          <h3>第 3 步：返回第一个标签页</h3>
+          <ol>
+            <li>回到由脚本控制的<strong>第一个标签页</strong></li>
+            <li>刷新页面或通过链接重新访问你的目标检索结果页面</li>
+            <li>确认页面已显示检索结果列表</li>
+          </ol>
+          <p>确认无误后，点击「开始导出」按钮。</p>
+        `;
+        showStep(3);
+      } else if (step === 'exporting') {
+        el.innerHTML = `<h3>第 4 步：正在导出</h3><p>请保持浏览器窗口可见。如果导出过程中弹出人机验证，请手动完成。</p>`;
+        showStep(4);
+      } else if (step === 'completed') {
+        el.innerHTML = `<h3>导出完成</h3><p>所有批次已导出并保存到指定目录。</p>`;
+        showStep(4);
+      } else if (step === 'error') {
+        el.innerHTML = `<h3>出现错误</h3><p>请查看日志了解错误原因。修复问题后，点击「重新导出」按钮从失败批次继续。</p>`;
+      }
+    }
+
+    function updateStatus(status) {
+      document.getElementById('status-text').textContent = status.message || status.step;
+      const dot = document.getElementById('status-dot');
+      dot.className = 'status-dot ' + status.step;
+
+      // 根据状态更新按钮
+      const btnOpen = document.getElementById('btn-open');
+      const btnExport = document.getElementById('btn-export');
+      const btnStop = document.getElementById('btn-stop');
+
+      const btnConfirm = document.getElementById('btn-confirm');
+      const btnRetry = document.getElementById('btn-retry');
+      const btnFolder = document.getElementById('btn-folder');
+
+      if (status.step === 'idle') {
+        userConfirmed = false; // 重置确认状态
+        btnOpen.classList.remove('hidden');
+        btnConfirm.classList.add('hidden');
+        btnExport.classList.add('hidden');
+        btnRetry.classList.add('hidden');
+        btnFolder.classList.add('hidden');
+        btnStop.disabled = true;
+      } else if (status.step === 'browser_opened') {
+        if (userConfirmed) {
+          // 用户已确认，保持第3步状态
+          btnOpen.classList.add('hidden');
+          btnConfirm.classList.add('hidden');
+          btnExport.classList.remove('hidden');
+          btnRetry.classList.add('hidden');
+          btnFolder.classList.add('hidden');
+          btnStop.disabled = true;
+        } else {
+          // 未确认，显示第2步
+          btnOpen.classList.add('hidden');
+          btnConfirm.classList.remove('hidden');
+          btnExport.classList.add('hidden');
+          btnRetry.classList.add('hidden');
+          btnFolder.classList.add('hidden');
+          btnStop.disabled = true;
+        }
+      } else if (status.step === 'exporting') {
+        btnOpen.classList.add('hidden');
+        btnConfirm.classList.add('hidden');
+        btnExport.classList.add('hidden');
+        btnRetry.classList.add('hidden');
+        btnFolder.classList.add('hidden');
+        btnStop.disabled = false;
+      } else if (status.step === 'error') {
+        // 导出出错，显示重新导出按钮
+        btnOpen.classList.add('hidden');
+        btnConfirm.classList.add('hidden');
+        btnExport.classList.add('hidden');
+        btnRetry.classList.remove('hidden');
+        btnFolder.classList.add('hidden');
+        btnStop.disabled = true;
+      } else if (status.step === 'completed') {
+        // 导出完成，显示打开文件夹按钮
+        btnOpen.classList.add('hidden');
+        btnConfirm.classList.add('hidden');
+        btnExport.classList.add('hidden');
+        btnRetry.classList.add('hidden');
+        btnFolder.classList.remove('hidden');
+        btnStop.disabled = true;
+      } else {
+        btnOpen.classList.remove('hidden');
+        btnConfirm.classList.add('hidden');
+        btnExport.classList.add('hidden');
+        btnRetry.classList.add('hidden');
+        btnFolder.classList.add('hidden');
+        btnStop.disabled = true;
+      }
+
+      // 更新进度
+      if (status.progress) {
+        const current = status.progress.current || 0;
+        const total = status.progress.total || 0;
+        const pct = total > 0 ? (current / total) * 100 : 0;
+        document.getElementById('progress-fill').style.width = pct + '%';
+        document.getElementById('progress-text').textContent = `${current} / ${total} 条`;
+      }
+
+      // 更新日志（合并全局日志和导出进度中的实时日志）
+      const logsEl = document.getElementById('logs');
+      const allLogs = (status.logs || []).concat(status.progress?.logs || []);
+      if (allLogs.length > 0) {
+        logsEl.textContent = allLogs.join('\n');
+        logsEl.scrollTop = logsEl.scrollHeight;
+      }
+
+      // 根据服务器状态推断当前向导步骤
+      if (status.step === 'idle' || status.step === 'browser_opening') {
+        updateInstructions(status.step === 'browser_opening' ? 'browser_opening' : 'idle');
+      } else if (status.step === 'browser_opened') {
+        if (userConfirmed) {
+          updateInstructions('ready_for_export');
+        } else {
+          updateInstructions('browser_opened');
+        }
+      } else if (status.step === 'exporting' || status.step === 'completed' || status.step === 'error') {
+        updateInstructions(status.step);
+      }
+    }
+
+    async function fetchStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const status = await res.json();
+        updateStatus(status);
+      } catch (e) {
+        console.error('获取状态失败', e);
+      }
+    }
+
+    function confirmReady() {
+      // 用户确认已完成人机验证，跳转到第3步
+      userConfirmed = true;
+      document.getElementById('btn-confirm').classList.add('hidden');
+      document.getElementById('btn-export').classList.remove('hidden');
+      updateInstructions('ready_for_export');
+    }
+
+    async function openBrowser() {
+      document.getElementById('btn-open').disabled = true;
+      try {
+        const chromedriver = document.getElementById('chromedriver').value.trim();
+        await fetch('/api/open_browser', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chromedriver: chromedriver || null })
+        });
+        await fetchStatus();
+      } catch (e) {
+        alert('打开 Chrome 失败: ' + e);
+      } finally {
+        document.getElementById('btn-open').disabled = false;
+      }
+    }
+
+    async function openSaveFolder() {
+      try {
+        const save = document.getElementById('save').value;
+        await fetch('/api/open_folder', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ save: save })
+        });
+      } catch (e) {
+        alert('打开文件夹失败: ' + e);
+      }
+    }
+
+    async function scanProgress() {
+      const btn = document.getElementById('btn-scan');
+      const hint = document.getElementById('scan-hint');
+      btn.disabled = true;
+      btn.textContent = '扫描中...';
+      hint.textContent = '正在扫描保存目录...';
+      try {
+        const res = await fetch('/api/scan_progress', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            save: document.getElementById('save').value,
+            format: document.getElementById('format').value
+          })
+        });
+        const data = await res.json();
+        if (data.found) {
+          document.getElementById('start').value = data.next_start;
+          hint.innerHTML = `✅ 已发现 ${data.file_count} 个文件，最后结束于第 ${data.max_end} 条 → 已自动填入 ${data.next_start}`;
+          hint.style.color = '#16a34a';
+        } else {
+          hint.innerHTML = `ℹ️ ${data.message}`;
+          hint.style.color = '#64748b';
+          document.getElementById('start').value = 1;
+        }
+      } catch (e) {
+        hint.innerHTML = `❌ 扫描失败: ${e}`;
+        hint.style.color = '#dc2626';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '扫描进度';
+      }
+    }
+
+    async function startExport() {
+      const startInput = document.getElementById('start');
+      const currentStart = parseInt(startInput.value, 10) || 1;
+      const hint = document.getElementById('scan-hint');
+
+      // 自动扫描：如果起始编号为 1，先扫描保存目录
+      if (currentStart === 1) {
+        try {
+          hint.textContent = '正在扫描已下载进度...';
+          hint.style.color = '#64748b';
+          const res = await fetch('/api/scan_progress', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              save: document.getElementById('save').value,
+              format: document.getElementById('format').value
+            })
+          });
+          const data = await res.json();
+          if (data.found) {
+            const msg = `检测到已下载 ${data.file_count} 个文件（最后结束于第 ${data.max_end} 条）。\n是否从第 ${data.next_start} 条继续？\n\n点击「确定」从第 ${data.next_start} 条继续，点击「取消」从第 1 条重新开始。`;
+            if (confirm(msg)) {
+              startInput.value = data.next_start;
+            }
+          }
+        } catch (e) {
+          // 扫描失败不阻塞导出，静默继续
+          console.warn('自动扫描失败:', e);
+        }
+      }
+
+      const params = {
+        downloads: document.getElementById('downloads').value,
+        save: document.getElementById('save').value,
+        format: document.getElementById('format').value,
+        start: parseInt(startInput.value, 10) || 1
+      };
+      try {
+        await fetch('/api/start_export', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(params)
+        });
+        toggleSettings(true); // 导出启动后自动折叠设置
+        await fetchStatus();
+      } catch (e) {
+        alert('启动导出失败: ' + e);
+      }
+    }
+
+    async function stopExport() {
+      try {
+        await fetch('/api/stop', { method: 'POST' });
+        await fetchStatus();
+      } catch (e) {
+        alert('停止失败: ' + e);
+      }
+    }
+
+    async function closeChrome() {
+      if (!confirm('确定要关闭 Chrome 浏览器并清理资源吗？')) return;
+      try {
+        await fetch('/api/cleanup', { method: 'POST' });
+        await fetchStatus();
+      } catch (e) {
+        alert('关闭失败: ' + e);
+      }
+    }
+
+    // 轮询状态
+    pollInterval = setInterval(fetchStatus, 2000);
+    fetchStatus();
+
+    // 页面关闭/刷新时通知服务器清理 ChromeDriver 和 Chrome
+    window.addEventListener('beforeunload', () => {
+      navigator.sendBeacon('/api/cleanup');
+    });
+
+    // 折叠/展开导出设置
+    function toggleSettings(forceCollapse) {
+      const body = document.getElementById('settings-body');
+      const btn = document.getElementById('toggle-btn');
+      const shouldCollapse = forceCollapse !== undefined ? forceCollapse : !body.classList.contains('collapsed');
+
+      if (shouldCollapse) {
+        body.classList.add('collapsed');
+        btn.textContent = '+';
+        btn.title = '展开设置';
+      } else {
+        body.classList.remove('collapsed');
+        btn.textContent = '−';
+        btn.title = '折叠设置';
+      }
+    }
+  </script>
+</body>
+</html>
